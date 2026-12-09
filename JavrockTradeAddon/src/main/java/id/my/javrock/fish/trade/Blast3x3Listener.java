@@ -100,3 +100,69 @@ public class Blast3x3Listener implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     public void onPlayerInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
+        ItemStack item = event.getItem();
+        if (item != null && configManager.isBlastPickaxeExpired(item)) {
+            event.setCancelled(true);
+            purgeExpiredPickaxes(player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlastBreak(BlockBreakEvent event) {
+        Player player = event.getPlayer();
+        UUID uuid = player.getUniqueId();
+        if (activeBreakers.contains(uuid)) {
+            return;
+        }
+
+        ItemStack tool = player.getInventory().getItemInMainHand();
+        if (!configManager.isBlastPickaxe(tool)) {
+            return;
+        }
+
+        if (configManager.isBlastPickaxeExpired(tool)) {
+            event.setCancelled(true);
+            purgeExpiredPickaxes(player);
+            return;
+        }
+
+        Block center = event.getBlock();
+        World world = center.getWorld();
+        int radius = Math.max(1, plugin.getConfig().getInt("blast-pickaxe.blast-radius", 1));
+
+        activeBreakers.add(uuid);
+        try {
+            int baseX = center.getX();
+            int baseY = center.getY();
+            int baseZ = center.getZ();
+
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dy = -radius; dy <= radius; dy++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (dx == 0 && dy == 0 && dz == 0) {
+                            continue;
+                        }
+                        Location loc = new Location(world, baseX + dx, baseY + dy, baseZ + dz);
+                        Block target = world.getBlockAt(loc);
+                        Material type = target.getType();
+                        if (type == Material.AIR || type == Material.BEDROCK || type == Material.BARRIER
+                                || type == Material.END_PORTAL_FRAME || type == Material.END_PORTAL
+                                || type == Material.NETHER_PORTAL || type.getHardness() < 0) {
+                            continue;
+                        }
+                        if (!target.isPreferredTool(tool)) {
+                            continue;
+                        }
+                        BlockBreakEvent subEvent = new BlockBreakEvent(target, player);
+                        Bukkit.getPluginManager().callEvent(subEvent);
+                        if (!subEvent.isCancelled()) {
+                            target.breakNaturally(tool, true);
+                        }
+                    }
+                }
+            }
+        } finally {
+            activeBreakers.remove(uuid);
+        }
+    }
+}
