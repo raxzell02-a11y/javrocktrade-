@@ -9,7 +9,7 @@
     <packaging>jar</packaging>
 
     <name>JavrockTradeAddon</name>
-    <description>Configurable Villager NPC trades, Blast 3x3 Pickaxe with Expiration/Cooldown & Auto-Destroy, Mutiara-to-Bait trade, and PlayerPoints rare fish for Javrock SMP</description>
+    <description>Configurable Villager NPC trades, Blast 3x3 Pickaxe with Expiration/Cooldown and Auto-Destroy, Mutiara-to-Bait trade, and PlayerPoints rare fish for Javrock SMP</description>
 
     <properties>
         <java.version>21</java.version>
