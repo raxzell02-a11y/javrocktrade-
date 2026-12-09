@@ -1,0 +1,33 @@
+name: Build JavrockTradeAddon
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+      - name: Build with Maven
+        run: |
+          for attempt in 1 2 3 4; do
+            if mvn -B -Dhttp.maxConnections=2 package --file JavrockTradeAddon/pom.xml; then
+              exit 0
+            fi
+            echo "Build gagal pada percobaan $attempt, mencoba ulang..."
+            sleep $((attempt * 10))
+          done
+          exit 1
+      - name: Upload Plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: JavrockTradeAddon-jar
+          path: JavrockTradeAddon/target/JavrockTradeAddon-*.jar
