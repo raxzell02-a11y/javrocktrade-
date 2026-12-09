@@ -18,14 +18,7 @@ jobs:
           cache: 'maven'
       - name: Build with Maven
         run: |
-          for attempt in 1 2 3 4; do
-            if mvn -B -Dhttp.maxConnections=2 package --file JavrockTradeAddon/pom.xml; then
-              exit 0
-            fi
-            echo "Build gagal pada percobaan $attempt, mencoba ulang..."
-            sleep $((attempt * 10))
-          done
-          exit 1
+          mvn -B -o package --file JavrockTradeAddon/pom.xml || mvn -B -Dhttp.maxConnections=1 -Dmaven.wagon.http.retryHandler.count=5 package --file JavrockTradeAddon/pom.xml
       - name: Upload Plugin JAR
         uses: actions/upload-artifact@v4
         with:
